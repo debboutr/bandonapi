@@ -1,4 +1,5 @@
 __pycache__/
 venv/
 db.sqlite
+db.sqlite.bandonapi
 spyder_junk.py
