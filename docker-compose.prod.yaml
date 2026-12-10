@@ -3,11 +3,15 @@ services:
       build: .
       image: bandonapi:latest
       environment:
-        - BANDON_API=https://bandonapi.debbout.info
+        - BANDON_API=https://rest.bandoncaddy.org
       container_name: bandonapi
       restart: always
       command: fastapi run app/main.py --workers 3
-      ports:
-        - "8074:8000"
+      networks:
+        - caddy_network
       volumes:
         - .:/app
+
+networks:
+  caddy_network:
+    external: true
