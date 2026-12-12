@@ -1,6 +1,5 @@
 import os
 import timeit
-from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse
@@ -65,6 +64,15 @@ def get_db():
     finally:
         db.close()
 
+    # lat, lon = 43.17594092,-124.38642774 # 13th green of trails
+    # lat, lon = 43.17637634579635, -124.37251592314665  # home
+    # lat, lon = 43.18647178212453, -124.39929791179547  # 16 bandon fairway
+    # lat, lon = 43.187306, -124.398222 # 15 bandon tee
+    # lat, lon = 43.188167, -124.390528 # 1st starter shack corner
+    # lat, lon = 43.191472, -124.390361 # 2nd tee
+    # lat, lon = 43.1847296,-124.3923103 # 1st tee of trails
+    # lat, lon = 43.181944,-124.393064 # 1st green of trails
+
 
 @app.get("/measure", response_model=Response)
 def read_distances(
@@ -74,22 +82,9 @@ def read_distances(
     lat: float = 43.18070706,
     db: Session = Depends(get_db),
 ):
-    """
-    * how to deal with current hole from here to client?
-    * would it make sense to just do the calcs for ALL holes?
-    [ ] make the green images...
-    """
     if track == "nowhere":
         return Response(front=0, center=0, back=0)
-    # lat, lon = 43.17594092,-124.38642774 # 13th green of trails
-    lat, lon = 43.17419835396825, -124.38951194528615 # 15 fairway
-    # lat, lon = 43.17637634579635, -124.37251592314665  # home
-    # lat, lon = 43.18647178212453, -124.39929791179547  # 16 bandon fairway
-    # lat, lon = 43.187306, -124.398222 # 15 bandon tee
-    # lat, lon = 43.188167, -124.390528 # 1st starter shack corner
-    # lat, lon = 43.191472, -124.390361 # 2nd tee
-    # lat, lon = 43.1847296,-124.3923103 # 1st tee of trails
-    # lat, lon = 43.181944,-124.393064 # 1st green of trails
+    lat, lon = 43.17419835396825, -124.38951194528615  # 15 fairway
     t1 = timeit.default_timer()
     point = transform_to_UTM(lon, lat)
     # print(f"{point.wkt=}")
