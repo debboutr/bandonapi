@@ -12,3 +12,4 @@
       requests. the /measure endpoint can be requested w/o the course or hole
       number, which is not currently set up that way. All you need in the
       beginning is a lat/lon to give the server so you can see where you're at.
+- [ ] dropdowns from both course el and hole el

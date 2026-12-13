@@ -1,15 +1,3 @@
-"""
-lat, lon = 43.17419835396825, -124.38951194528615  # 15 fairway
-lat, lon = 43.17594092,-124.38642774 # 13th green of trails
-lat, lon = 43.17637634579635, -124.37251592314665  # home
-lat, lon = 43.18647178212453, -124.39929791179547  # 16 bandon fairway
-lat, lon = 43.187306, -124.398222 # 15 bandon tee
-lat, lon = 43.188167, -124.390528 # 1st starter shack corner
-lat, lon = 43.191472, -124.390361 # 2nd tee
-lat, lon = 43.1847296,-124.3923103 # 1st tee of trails
-lat, lon = 43.181944,-124.393064 # 1st green of trails
-"""
-
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from geoalchemy2 import WKTElement
@@ -22,6 +10,32 @@ from sqlalchemy.orm import Session
 
 from .database import SessionLocal, engine
 from .models import Base, Green
+
+
+METERS2YARDS = 1.093613
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8013",
+        "https://bandoncaddy.org",
+        "https://www.bandoncaddy.org",
+    ],  # explicit origins required with credentials
+    allow_credentials=True,
+    allow_methods=["GET"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 class Response(BaseModel):
@@ -53,53 +67,37 @@ def get_bounds(db: Session, point: Point):
     return rec.first()
 
 
-METERS2YARDS = 1.093613
-
-Base.metadata.create_all(bind=engine)
-
-app = FastAPI()
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8013",
-        "https://bandoncaddy.org",
-        "https://www.bandoncaddy.org",
-    ],  # explicit origins required with credentials
-    allow_credentials=True,
-    allow_methods=["GET"],
-    allow_headers=["Authorization", "Content-Type"],
-)
-
-
-# Dependency
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
 @app.get("/measure", response_model=Response)
 def read_distances(
-    track: str,
-    green: int,
-    lon: float = -124.38400938,
-    lat: float = 43.18070706,
+    track: str = "",
+    green: int = 0,
+    lon=-124.37251592314665,  # home
+    lat=43.18647178212453,
     db: Session = Depends(get_db),
 ):
-    point = transform_to_UTM(lon, lat)
-    # print(f"{point.wkt=}")
-    bound = get_bounds(db, point)
-    if not bound:
+    if green not in range(0, 19):
         return Response()
-    rec = (
-        db.query(Green)
-        .filter(Green.course == bound.course)
-        .filter(Green.green_no == bound.green_no)
-        .first()
-    )
+    point = transform_to_UTM(lon, lat)  # print(f"{point.wkt=}")
+    if track:
+        green = green or 1
+        rec = (
+            db.query(Green)
+            .filter(Green.course == track)
+            .filter(Green.green_no == green)
+            .first()
+        )
+    else:
+        bound = get_bounds(db, point)
+        if not bound:
+            return Response()
+        rec = (
+            db.query(Green)
+            .filter(Green.course == bound.course)
+            .filter(Green.green_no == bound.green_no)
+            .first()
+        )
+    if not rec:
+        return Response()
     polygon = to_shape(rec.geometry)
     return Response(
         course=rec.course,
@@ -108,3 +106,25 @@ def read_distances(
         center=int(point.distance(polygon.centroid) * METERS2YARDS),
         back=int(point.hausdorff_distance(polygon) * METERS2YARDS),
     )
+
+
+"""
+lat = 43.17419835396825,
+lon = -124.38951194528615, # 15 fairway
+lat = 43.17594092,
+lon = -124.38642774, # 13th green of trails
+lat = 43.17637634579635,
+lon = -124.37251592314665,  # home
+lat = 43.18647178212453,
+lon = -124.39929791179547,  # 16 bandon fairway
+lat = 43.187306,
+lon = -124.398222, # 15 bandon tee
+lat = 43.188167,
+lon = -124.390528, # 1st starter shack corner
+lat = 43.191472,
+lon = -124.390361, # 2nd tee
+lat = 43.1847296,
+lon = -124.3923103, # 1st tee of trails
+lat = 43.181944,
+lon = -124.393064, # 1st green of trails
+"""
