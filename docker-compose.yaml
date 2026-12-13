@@ -4,7 +4,6 @@ services:
       image: bandonapi:latest
       environment:
         - PYTHONUNBUFFERED=1
-        - BANDON_API=http://localhost:8047
       container_name: bandonapi
       restart: unless-stopped
       command: fastapi dev app/main.py --host 0.0.0.0
