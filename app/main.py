@@ -44,6 +44,7 @@ class Response(BaseModel):
     front: int = 0
     center: int = 0
     back: int = 0
+    on_site: int = 0
 
 
 def transform_to_UTM(lon: float, lat: float) -> Point:
@@ -100,6 +101,7 @@ def read_distances(
         front=int(point.distance(polygon) * METERS2YARDS),
         center=int(point.distance(polygon.centroid) * METERS2YARDS),
         back=int(point.hausdorff_distance(polygon) * METERS2YARDS),
+        on_site=on_site,
     )
 
 
