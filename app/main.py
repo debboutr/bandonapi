@@ -9,7 +9,7 @@ from shapely.ops import transform
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal, engine
-from .models import Base, Green
+from .models import Base, Pts
 
 
 METERS2YARDS = 1.093613
@@ -56,48 +56,43 @@ def transform_to_UTM(lon: float, lat: float) -> Point:
 
 def get_bounds(db: Session, point: Point):
     rec = (
-        db.query(Green)
-        .filter(Green.category == "bounds")
+        db.query(Pts)
+        .filter(Pts.category == "bounds")
         .filter(  # both lines below work!!
-            # func.ST_Contains(Green.geometry, WKTElement(point.wkt))
-            Green.geometry.ST_Intersects(WKTElement(point.wkt))
+            # func.ST_Contains(Pts.geometry, WKTElement(point.wkt))
+            Pts.geometry.ST_Intersects(WKTElement(point.wkt))
         )
     )
-    # print(str(rec))  # this is the way to get the SQL!!!
-    return rec.first()
+    print(str(rec))  # this is the way to get the SQL!!!
+    # print(f"{rec.count()=}")
+    return rec.first(), rec.count()
+
+
+def get_record(t: tuple, db: Session):
+    course, green = t
+    return (
+        db.query(Pts).filter(Pts.course == course).filter(Pts.green_no == green).first()
+    )
 
 
 @app.get("/measure", response_model=Response)
 def read_distances(
     track: str = "",
-    green: int = 0,
-    lon=-124.37251592314665,  # home
-    lat=43.18647178212453,
+    green: int = 1,
+    lat=43.17419835396825,
+    lon=-124.38951194528615,  # 15 fairway
     db: Session = Depends(get_db),
 ):
-    if green not in range(0, 19):
+    if green not in range(1, 19):
         return Response()
     point = transform_to_UTM(lon, lat)  # print(f"{point.wkt=}")
+    bounds, on_site = get_bounds(db, point)
     if track:
-        green = green or 1
-        rec = (
-            db.query(Green)
-            .filter(Green.course == track)
-            .filter(Green.green_no == green)
-            .first()
-        )
+        rec = get_record((track, green), db)
+    elif not on_site:
+        rec = get_record(("bandon", 1), db)
     else:
-        bound = get_bounds(db, point)
-        if not bound:
-            return Response()
-        rec = (
-            db.query(Green)
-            .filter(Green.course == bound.course)
-            .filter(Green.green_no == bound.green_no)
-            .first()
-        )
-    if not rec:
-        return Response()
+        rec = get_record((bounds.course, bounds.green_no), db)
     polygon = to_shape(rec.geometry)
     return Response(
         course=rec.course,
