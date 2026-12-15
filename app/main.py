@@ -46,6 +46,7 @@ class Response(BaseModel):
     back: int = 0
     on_site: bool
     par: int
+    yards: int
     sq_ft: int
 
 
@@ -103,6 +104,7 @@ def read_distances(
         on_site=on_site,
         par=rec.par,
         sq_ft=rec.sq_ft,
+        yards=rec.yards,
     )
 
 

@@ -10,6 +10,7 @@ class Grn(Base):
     green_no = Column(Integer)
     par = Column(Integer)
     sq_ft = Column(Integer)
+    yards = Column(Integer)
     course = Column(String(10))
     geometry = Column(Geometry("POLYGON"))
 
