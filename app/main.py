@@ -44,7 +44,7 @@ class Response(BaseModel):
     front: int = 0
     center: int = 0
     back: int = 0
-    on_site: int = 0
+    on_site: bool
 
 
 def transform_to_UTM(lon: float, lat: float) -> Point:
@@ -66,7 +66,7 @@ def get_bounds(db: Session, point: Point):
     )
     print(str(rec))  # this is the way to get the SQL!!!
     # print(f"{rec.count()=}")
-    return rec.first(), rec.count()
+    return rec.first(), bool(rec.count())
 
 
 def get_record(t: tuple, db: Session):
@@ -95,6 +95,7 @@ def read_distances(
     else:
         rec = get_record((bounds.course, bounds.green_no), db)
     polygon = to_shape(rec.geometry)
+    print(f"{on_site=}")
     return Response(
         course=rec.course,
         hole=rec.green_no,
