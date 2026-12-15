@@ -88,10 +88,10 @@ def read_distances(
         return Response()
     point = transform_to_UTM(lon, lat)  # print(f"{point.wkt=}")
     bounds, on_site = get_bounds(db, point)
-    if not on_site:
-        rec = get_record(("bandon", 1), db)
-    elif track:
+    if track:
         rec = get_record((track, green), db)
+    elif not on_site:
+        rec = get_record(("bandon", 1), db)
     else:
         rec = get_record((bounds.course, bounds.green_no), db)
     polygon = to_shape(rec.geometry)
