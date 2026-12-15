@@ -9,7 +9,7 @@ from shapely.ops import transform
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal, engine
-from .models import Base, Pts
+from .models import Base, Bnd, Grn
 
 
 METERS2YARDS = 1.093613
@@ -45,6 +45,8 @@ class Response(BaseModel):
     center: int = 0
     back: int = 0
     on_site: bool
+    par: int
+    sq_ft: int
 
 
 def transform_to_UTM(lon: float, lat: float) -> Point:
@@ -56,13 +58,9 @@ def transform_to_UTM(lon: float, lat: float) -> Point:
 
 
 def get_bounds(db: Session, point: Point):
-    rec = (
-        db.query(Pts)
-        .filter(Pts.category == "bounds")
-        .filter(  # both lines below work!!
-            # func.ST_Contains(Pts.geometry, WKTElement(point.wkt))
-            Pts.geometry.ST_Intersects(WKTElement(point.wkt))
-        )
+    rec = db.query(Bnd).filter(  # both lines below work!!
+        # func.ST_Contains(Bnd.geometry, WKTElement(point.wkt))
+        Bnd.geometry.ST_Intersects(WKTElement(point.wkt))
     )
     print(str(rec))  # this is the way to get the SQL!!!
     # print(f"{rec.count()=}")
@@ -72,7 +70,7 @@ def get_bounds(db: Session, point: Point):
 def get_record(t: tuple, db: Session):
     course, green = t
     return (
-        db.query(Pts).filter(Pts.course == course).filter(Pts.green_no == green).first()
+        db.query(Grn).filter(Grn.course == course).filter(Grn.green_no == green).first()
     )
 
 
@@ -84,7 +82,7 @@ def read_distances(
     lon=-124.38951194528615,  # 15 fairway
     db: Session = Depends(get_db),
 ):
-    if green not in range(1, 19):
+    if green not in range(1, 20):  # use 19 for lower green on pac 9
         return Response()
     point = transform_to_UTM(lon, lat)  # print(f"{point.wkt=}")
     bounds, on_site = get_bounds(db, point)
@@ -103,6 +101,8 @@ def read_distances(
         center=int(point.distance(polygon.centroid) * METERS2YARDS),
         back=int(point.hausdorff_distance(polygon) * METERS2YARDS),
         on_site=on_site,
+        par=rec.par,
+        sq_ft=rec.sq_ft,
     )
 
 
