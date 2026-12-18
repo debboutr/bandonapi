@@ -3,3 +3,4 @@ venv/
 db.sqlite
 db.sqlite.bak
 spyder_junk.py
+.env
